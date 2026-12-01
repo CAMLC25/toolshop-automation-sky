@@ -20,7 +20,8 @@ class ContactPage(BasePage):
         self.first_name.fill(first)
         self.last_name.fill(last)
         self.email.fill(email)
-        self.subject.select_option(subject)
+        if subject:
+            self.subject.select_option(subject)
         self.message.fill(message)
         return self
 
