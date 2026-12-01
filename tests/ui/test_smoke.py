@@ -16,7 +16,10 @@ def test_search_keyword_shows_matching_products(page):
     """Goal: search filters the grid.
     Precondition: none.
     Expected: caption shows the keyword and every product name contains it."""
-    home = HomePage(page).open().search("pliers")
+    home = HomePage(page).open()
+    expect(home.nav_contact).to_have_text("Contact")
+    expect(home.search_button).to_have_text("Search")
+    home.search("pliers")
     expect(home.search_completed).to_be_visible()
     expect(home.search_caption).to_contain_text("pliers")
     names = home.product_names.all_inner_texts()
