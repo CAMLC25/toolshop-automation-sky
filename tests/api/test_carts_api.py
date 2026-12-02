@@ -1,6 +1,8 @@
 """Cart API tests."""
 import pytest
 
+pytestmark = [pytest.mark.api, pytest.mark.regression]
+
 
 # ---------------------------------------------------------------- B2.6
 @pytest.fixture
@@ -10,7 +12,6 @@ def new_cart(api):
     return response.json()["id"]
 
 
-@pytest.mark.api
 def test_cart_add_product_quantity_two_is_stored(api, new_cart):
     """Goal: cart API stores the added product and quantity.
     Precondition: a new cart fixture and first available product.

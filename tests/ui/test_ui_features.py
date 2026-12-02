@@ -1,6 +1,4 @@
-"""UI tests covering functional areas for Sprint 2 (Bổ sung 8 test để đủ 12 test UI)."""
-import re
-
+"""UI tests covering functional areas for Sprint 2 and final project spec."""
 import pytest
 from playwright.sync_api import expect
 
@@ -8,11 +6,12 @@ from pages.account_page import AccountPage
 from pages.home_page import HomePage
 from pages.login_page import LoginPage
 
+pytestmark = [pytest.mark.ui, pytest.mark.regression]
+
 
 # ================================================================
-# NHÓM 1: DANH SÁCH & TÌM KIẾM (Test 2/2 - Test 1 đã có trong test_smoke.py)
+# NHOM 1: DANH SACH & TIM KIEM
 # ================================================================
-@pytest.mark.ui
 def test_search_unknown_keyword_shows_no_results_message(page):
     """Goal: verify empty search state displays proper message and no products.
     Precondition: none.
@@ -22,23 +21,33 @@ def test_search_unknown_keyword_shows_no_results_message(page):
     expect(home.product_names).to_have_count(0)
 
 
-# ================================================================
-# NHÓM 2: BỘ LỌC (FILTER & SORT) (Test 1/2 & 2/2)
-# ================================================================
-@pytest.mark.ui
-def test_sort_by_price_ascending_sorts_products(page):
-    """Goal: sort products by price ascending.
-    Precondition: none.
-    Expected: prices on the first page are sorted in ascending order."""
+def test_catalogue_larger_than_one_page_shows_next_page_button(page, api):
+    """Goal: catalogue pagination is visible when total products exceed one page.
+    Precondition: API returns total > per_page.
+    Expected: the next-page pagination button is visible on the home page."""
+    meta = api.get("/products", params={"page": 1}).json()
     home = HomePage(page).open()
     expect(home.product_names.first).to_be_visible()
-    home.sort_by("price,asc")
+    if meta["total"] > meta["per_page"]:
+        expect(home.pagination_next).to_be_visible()
+
+
+# ================================================================
+# NHOM 2: BO LOC (FILTER & SORT)
+# ================================================================
+@pytest.mark.parametrize("order", ["price,asc", "price,desc"])
+def test_sort_by_price_orders_products(page, order):
+    """Goal: sort products by price ascending and descending.
+    Precondition: none.
+    Expected: prices on the first page are sorted in the chosen direction."""
+    home = HomePage(page).open()
+    expect(home.product_names.first).to_be_visible()
+    home.sort_by(order)
     expect(home.sorting_completed).to_be_visible()
     prices = home.prices()
-    assert prices == sorted(prices), prices
+    assert prices == sorted(prices, reverse=order.endswith("desc")), prices
 
 
-@pytest.mark.ui
 def test_filter_by_category_checkbox_filters_products(page):
     """Goal: category checkbox filter restricts product list.
     Precondition: none.
@@ -46,16 +55,15 @@ def test_filter_by_category_checkbox_filters_products(page):
     home = HomePage(page).open()
     expect(home.product_names.first).to_be_visible()
     home.filter_by_category("Hammer")
-    expect(home.product_names.first).to_be_visible()
+    expect(home.filter_completed).to_be_visible()
     names = home.product_names.all_inner_texts()
     assert names, "No products displayed for selected category"
     assert all("hammer" in n.lower() for n in names), names
 
 
 # ================================================================
-# NHÓM 3: CHI TIẾT SẢN PHẨM (Test 1/2 - Test 2 đã có trong test_smoke.py)
+# NHOM 3: CHI TIET SAN PHAM
 # ================================================================
-@pytest.mark.ui
 def test_product_detail_shows_correct_name_and_price(page):
     """Goal: product details page shows accurate name and positive price.
     Precondition: product 'Claw Hammer' exists.
@@ -66,9 +74,8 @@ def test_product_detail_shows_correct_name_and_price(page):
 
 
 # ================================================================
-# NHÓM 4: GIỎ HÀNG (CART) (Test 1/2 & 2/2)
+# NHOM 4: GIO HANG (CART)
 # ================================================================
-@pytest.mark.ui
 def test_cart_line_price_equals_unit_price_times_quantity(page):
     """Goal: verify cart line price arithmetic (unit price x quantity).
     Precondition: a fresh browser context.
@@ -83,21 +90,21 @@ def test_cart_line_price_equals_unit_price_times_quantity(page):
     assert cart.total_value() == pytest.approx(sum(cart.line_totals()))
 
 
-@pytest.mark.ui
 def test_cart_continue_shopping_returns_to_home(page):
     """Goal: continue shopping button navigates back to home page.
     Precondition: product added to cart.
     Expected: clicking continue shopping returns to home and shows product grid."""
-    cart = HomePage(page).open().open_product("Hammer").add_to_cart().go_to_cart()
+    product = HomePage(page).open().open_product("Hammer").add_to_cart()
+    expect(product.cart_quantity).to_have_text("1")
+    cart = product.go_to_cart()
     expect(cart.product_titles.first).to_have_text("Hammer")
     cart.continue_shopping.click()
     expect(HomePage(page).product_names.first).to_be_visible()
 
 
 # ================================================================
-# NHÓM 5: XÁC THỰC (AUTH) (Test 2/2 - Test 1 đã có trong test_smoke.py)
+# NHOM 5: XAC THUC (AUTH)
 # ================================================================
-@pytest.mark.ui
 def test_login_empty_form_shows_required_errors(page):
     """Goal: client-side validation on empty login form submission.
     Precondition: none.
@@ -109,9 +116,8 @@ def test_login_empty_form_shows_required_errors(page):
 
 
 # ================================================================
-# NHÓM 6: LIÊN HỆ & TÀI KHOẢN (Test 2/2 - Test 1 đã có trong test_smoke.py)
+# NHOM 6: LIEN HE & TAI KHOAN
 # ================================================================
-@pytest.mark.ui
 def test_account_page_logged_in_shows_user_menu(logged_in_page):
     """Goal: verify reuse of saved login state via storage_state fixture.
     Precondition: user authenticated via logged_in_page fixture.
