@@ -2,20 +2,24 @@
 
 Run: pytest -m smoke
 """
+import re
+
 import pytest
 from playwright.sync_api import expect
 
+from pages.contact_page import ContactPage
 from pages.home_page import HomePage
 from pages.login_page import LoginPage
-from pages.contact_page import ContactPage
+
+pytestmark = pytest.mark.ui
 
 
 # ---------------------------------------------------------------- Test 1
 @pytest.mark.smoke
 def test_search_keyword_shows_matching_products(page):
-    """Goal: search filters the grid.
+    """Goal: search filters the grid and main header/search labels are spelled right.
     Precondition: none.
-    Expected: caption shows the keyword and every product name contains it."""
+    Expected: Contact/Search labels match, caption shows keyword, every product name contains it."""
     home = HomePage(page).open()
     expect(home.nav_contact).to_have_text("Contact")
     expect(home.search_button).to_have_text("Search")
@@ -32,14 +36,14 @@ def test_search_keyword_shows_matching_products(page):
 def test_product_add_quantity_three_updates_cart_badge(page):
     """Goal: add-to-cart uses the chosen quantity.
     Precondition: product 'Claw Hammer' exists.
-    Expected: toast 'Product added to shopping cart' and the cart badge shows 3."""
+    Expected: toast 'Product added to shopping cart.' and the cart badge shows 3."""
     product = (
         HomePage(page)
         .open()
         .open_product("Claw Hammer")
         .add_to_cart(quantity=3)
     )
-    expect(product.toast).to_contain_text("Product added to shopping cart")
+    expect(product.toast.first).to_have_text("Product added to shopping cart.")
     expect(product.cart_quantity).to_have_text("3")
 
 
@@ -51,7 +55,7 @@ def test_login_wrong_password_shows_error(page):
     Expected: 'Invalid email or password' and the URL still ends with /auth/login."""
     login = LoginPage(page).open().login("nobody-here@example.com", "Wrong-Password-123")
     expect(login.error).to_contain_text("Invalid email or password")
-    assert page.url.endswith("/auth/login")
+    expect(page).to_have_url(re.compile(r"/auth/login$"))
 
 
 # ---------------------------------------------------------------- Test 4

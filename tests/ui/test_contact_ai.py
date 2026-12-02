@@ -6,6 +6,7 @@ from pages.contact_page import ContactPage
 
 
 @pytest.mark.ui
+@pytest.mark.regression
 def test_contact_missing_subject_and_non_empty_file_shows_errors(page, tmp_path):
     """Goal: verify contact form rejects missing subject and non-empty attachment.
     Precondition: temporary non-empty .txt file created via tmp_path.

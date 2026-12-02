@@ -6,9 +6,21 @@ import pytest
 
 KEYWORDS = json.loads((Path(__file__).parents[2] / "data" / "search_keywords.json").read_text())
 
+pytestmark = [pytest.mark.api, pytest.mark.regression]
+
+
+# ---------------------------------------------------------------- B2.1
+@pytest.mark.smoke
+def test_status_endpoint_returns_toolshop(api):
+    """Goal: API health status endpoint is alive.
+    Precondition: none.
+    Expected: 200 status and app_name equals 'Toolshop'."""
+    response = api.get("/status")
+    assert response.status == 200, response.text()
+    assert response.json()["app_name"] == "Toolshop"
+
 
 # ---------------------------------------------------------------- B2.2
-@pytest.mark.api
 def test_products_first_page_has_pagination_and_product_shape(api):
     """Goal: contract of GET /products.
     Precondition: none.
@@ -26,7 +38,6 @@ def test_products_first_page_has_pagination_and_product_shape(api):
 
 
 # ---------------------------------------------------------------- B2.3 data-driven
-@pytest.mark.api
 @pytest.mark.parametrize("case", KEYWORDS, ids=[c["keyword"] for c in KEYWORDS])
 def test_search_api_returns_only_matching_names(api, case):
     """Goal: GET /products/search?q=... filters by name.
@@ -40,7 +51,6 @@ def test_search_api_returns_only_matching_names(api, case):
 
 
 # ---------------------------------------------------------------- B2.4a errors
-@pytest.mark.api
 @pytest.mark.parametrize("path, expected", [("/users/me", 401), ("/products/does-not-exist", 404)])
 def test_resource_missing_or_protected_returns_4xx(api, path, expected):
     """Goal: error handling for missing or protected resources.
